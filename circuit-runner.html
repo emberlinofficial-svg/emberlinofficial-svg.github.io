@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07060c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Circuit Runner: London After Dark. A portrait endless rider through Nine Elms.">
+  <title>Circuit Runner: London After Dark</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%2307060c' width='32' height='32'/%3E%3Cpath fill='%233ef0ff' d='M7 22h18l-2-5H9z'/%3E%3Ccircle fill='%23e7eef8' cx='16' cy='11' r='3.2'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: dark;
+  --ink: #e7eef8;
+  --muted: #9aa6b8;
+  --cyan: #3ef0ff;
+  --magenta: #ff3d9a;
+  --amber: #ffb020;
+  --panel: rgba(10, 12, 18, 0.94);
+  --line: rgba(190, 206, 224, 0.2);
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #07060c;
+  color: var(--ink);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button, p, h1, h2, h3, dd, dt { font-family: inherit; }
+
+#app {
+  position: fixed;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  background: #07060c;
+}
+
+#street {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  z-index: 1;
+}
+
+#shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+#hud {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(10px + var(--sat)) calc(14px + var(--sar)) 0 calc(14px + var(--sal));
+  pointer-events: none;
+}
+
+#hud[hidden] { display: none !important; }
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7ee7f5;
+}
+
+.hud-distance, .hud-score {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.hud-score-wrap { text-align: right; }
+
+.hud-speed {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed.on { color: var(--cyan); }
+
+.battery { margin-top: 10px; }
+
+.battery-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c5d0de;
+}
+
+.battery-track {
+  margin-top: 5px;
+  height: 10px;
+  border: 1px solid rgba(232, 244, 255, 0.35);
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+#hudBatteryFill {
+  height: 100%;
+  width: 100%;
+  background: var(--cyan);
+  transform-origin: left center;
+}
+
+#hudBatteryFill.mid { background: var(--amber); }
+#hudBatteryFill.low { background: var(--magenta); }
+
+.boost-flag {
+  margin: 8px 0 0;
+  display: inline-block;
+  padding: 4px 8px;
+  border: 1px solid var(--magenta);
+  color: #ffd0e6;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 61, 154, 0.15);
+}
+
+.boost-flag[hidden] { display: none !important; }
+
+.hint {
+  position: absolute;
+  z-index: 5;
+  left: 16px;
+  right: 16px;
+  bottom: calc(14px + var(--sab));
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(231, 238, 248, 0.92);
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+}
+
+.hint[hidden] { display: none !important; }
+
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: calc(16px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));
+  background: linear-gradient(to bottom, rgba(7, 6, 12, 0.05) 0%, rgba(7, 6, 12, 0.35) 38%, rgba(7, 6, 12, 0.78) 100%);
+}
+
+.screen[hidden] { display: none !important; }
+
+.panel {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 16px 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--magenta), var(--cyan) 62%, var(--amber));
+}
+
+h1, h2 {
+  margin: 8px 0 0;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+h1 { font-size: clamp(42px, 12vw, 58px); }
+h2 { font-size: clamp(28px, 8vw, 36px); }
+
+.district {
+  margin: 10px 0 0;
+  color: var(--amber);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.blurb, .fine, .controls {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.blurb { margin: 12px 0 0; }
+.controls { margin: 10px 0 0; font-size: 12px; }
+.fine { margin: 8px 0 0; font-size: 13px; }
+
+.legend {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  flex: none;
+}
+
+.swatch.cell {
+  background: var(--cyan);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.swatch.parcel { background: var(--amber); }
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+button {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(231, 238, 248, 0.28);
+  background: #12151c;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 12px 14px;
+}
+
+button.primary {
+  background: #12383f;
+  border-color: var(--cyan);
+  color: #e9fdff;
+}
+
+button.secondary { background: transparent; }
+
+button:active:not(:disabled) { transform: translateY(1px); }
+
+button:disabled {
+  opacity: 0.42;
+  border-color: rgba(231, 238, 248, 0.18);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+button.quiet {
+  margin-top: 8px;
+  min-height: 36px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  letter-spacing: 0.14em;
+  font-size: 12px;
+}
+
+.meta {
+  margin: 12px 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 5px 8px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  color: var(--amber);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.badge[hidden] { display: none !important; }
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  margin: 14px 0 0;
+}
+
+.stats dt {
+  margin: 0;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  align-self: center;
+}
+
+.stats dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0d1016;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lv {
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.stat, .next {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat { color: var(--ink); }
+.next { color: var(--amber); }
+
+.card button {
+  margin-top: 10px;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+}
+
+#rotate {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #07060c;
+  color: var(--ink);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 24px;
+  letter-spacing: 0.04em;
+}
+
+#rotate p:first-child {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+#rotate p:last-child { color: var(--muted); }
+
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) {
+  #rotate { display: flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) { transform: none; }
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="street" aria-hidden="true"></canvas>
+    <div id="shade" aria-hidden="true"></div>
+
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div>
+          <p class="eyebrow">Nine Elms</p>
+          <p id="hudDistance" class="hud-distance">0 m</p>
+          <p id="hudSpeed" class="hud-speed">21.0 m/s</p>
+        </div>
+        <div class="hud-score-wrap">
+          <p class="eyebrow">Score</p>
+          <p id="hudScore" class="hud-score">0</p>
+        </div>
+      </div>
+      <div class="battery" id="battery">
+        <div class="battery-meta">
+          <span>Battery</span>
+          <span id="hudBatteryText">100/100</span>
+        </div>
+        <div class="battery-track" aria-hidden="true">
+          <div id="hudBatteryFill"></div>
+        </div>
+      </div>
+      <p id="hudBoost" class="boost-flag" hidden>Boost</p>
+    </div>
+    <p id="hudHint" class="hint" hidden>Swipe to change lanes. Hold to boost.</p>
+
+    <section id="screen-title" class="screen">
+      <div class="panel">
+        <p class="eyebrow">Nine Elms · night run</p>
+        <h1>Circuit<br>Runner</h1>
+        <p class="district">London after dark</p>
+        <p class="blurb">A masked rider, a lit street, and a pack that is the only clock. Grab charge cells. Dodge the traffic. Boost when the gap is there.</p>
+        <ul class="legend">
+          <li><i class="swatch cell" aria-hidden="true"></i> Charge cell refills the pack</li>
+          <li><i class="swatch parcel" aria-hidden="true"></i> Parcel pays score</li>
+        </ul>
+        <div class="actions">
+          <button type="button" class="primary" id="rideButton">Ride</button>
+          <button type="button" class="secondary" id="garageButton">Garage</button>
+        </div>
+        <p class="controls">Swipe left or right for lanes. Tap or hold to boost.<br>Keys: A D or arrows. Space, Shift, or Up to boost.</p>
+        <p class="meta">
+          <span id="titleBest">No best distance yet</span>
+          <span id="titleWallet">Wallet 0 CR</span>
+        </p>
+        <button type="button" class="quiet" id="soundButton">Sound off</button>
+      </div>
+    </section>
+
+    <section id="screen-summary" class="screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Run over</p>
+        <h2 id="sumReason">The battery ran out.</h2>
+        <p id="sumNew" class="badge" hidden>New best distance</p>
+        <dl class="stats">
+          <dt>Score</dt>
+          <dd id="sumScore">0</dd>
+          <dt>Distance</dt>
+          <dd id="sumDistance">0 m</dd>
+          <dt>Parcels</dt>
+          <dd id="sumParcels">0</dd>
+          <dt>Near-misses</dt>
+          <dd id="sumNear">0</dd>
+        </dl>
+        <p id="sumTime" class="fine">Time 0:00</p>
+        <p id="sumBanked" class="fine">Banked 0 CR from this ride.</p>
+        <p id="sumWallet" class="fine">Wallet 0 CR · best 0 m</p>
+        <div class="actions">
+          <button type="button" class="primary" id="againButton">Ride again</button>
+          <button type="button" class="secondary" id="summaryGarage">Garage</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-upgrades" class="screen" hidden>
+      <div class="panel">
+        <p class="eyebrow">Garage · Nine Elms</p>
+        <h2>Upgrades</h2>
+        <p id="upWallet" class="wallet">Wallet 0 CR</p>
+        <p class="fine">Score from each ride is banked as credits. Both upgrades apply on the next ride.</p>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Battery</h3>
+            <span id="batLevel" class="lv">LV 0/5</span>
+          </div>
+          <p id="batNow" class="stat">Max 100 · drain 1.18/s</p>
+          <p id="batNext" class="next">Next: max 116 · drain 1.11/s</p>
+          <button type="button" id="buyBattery">Upgrade · 2,400 CR</button>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Boost</h3>
+            <span id="boostLevel" class="lv">LV 0/5</span>
+          </div>
+          <p id="boostNow" class="stat">Boost 30.7 m/s · extra drain 1.28/s</p>
+          <p id="boostNext" class="next">Next: boost 32.6 m/s · extra drain 1.13/s</p>
+          <button type="button" id="buyBoost">Upgrade · 2,000 CR</button>
+        </article>
+
+        <div class="actions">
+          <button type="button" class="primary" id="upgradeRide">Ride</button>
+          <button type="button" class="secondary" id="upgradeBack">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="rotate" role="status">
+      <p>Turn the phone upright.</p>
+      <p>This night run is portrait only.</p>
+    </div>
+  </div>
+  <script>
+/* Circuit Runner: London After Dark
+   Pure run rules. No DOM, no canvas. Browser and Node. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.CircuitLogic = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  var TUNING = {
+    baseSpeed: 21,
+    batteryMaxBase: 100,
+    batteryMaxPerLevel: 16,
+    batteryDrainBase: 1.18,
+    batteryDrainScale: 0.94,
+    boostSpeedBase: 1.46,
+    boostSpeedPerLevel: 0.09,
+    boostDrainBase: 1.28,
+    boostDrainScale: 0.88,
+    cellCharge: 14,
+    parcelPoints: 160,
+    nearPoints: 20,
+    maxLevel: 5,
+    batteryCostBase: 2400,
+    boostCostBase: 2000,
+    costScale: 1.62,
+    hitPad: 0.9,
+    nearPad: 1.35,
+    pickupPad: 1.45,
+    spawnHorizon: 160,
+    despawn: 22,
+  };
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function hashUnit(n) {
+    var x = Math.imul(n | 0, 0x45d9f3b);
+    x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+    x = (x ^ (x >>> 16)) >>> 0;
+    return x / 4294967296;
+  }
+
+  function finiteNumber(value) {
+    return typeof value === "number" && isFinite(value) ? value : 0;
+  }
+
+  function normalizeSave(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    return {
+      bestDistance: Math.max(0, Math.floor(finiteNumber(source.bestDistance))),
+      credits: Math.max(0, Math.floor(finiteNumber(source.credits))),
+      batteryLevel: clamp(Math.floor(finiteNumber(source.batteryLevel)), 0, TUNING.maxLevel),
+      boostLevel: clamp(Math.floor(finiteNumber(source.boostLevel)), 0, TUNING.maxLevel),
+    };
+  }
+
+  function batteryProfile(level) {
+    var lv = clamp(level | 0, 0, TUNING.maxLevel);
+    return {
+      level: lv,
+      max: TUNING.batteryMaxBase + lv * TUNING.batteryMaxPerLevel,
+      drain: TUNING.batteryDrainBase * Math.pow(TUNING.batteryDrainScale, lv),
+    };
+  }
+
+  function boostProfile(level) {
+    var lv = clamp(level | 0, 0, TUNING.maxLevel);
+    return {
+      level: lv,
+      speedMul: TUNING.boostSpeedBase + lv * TUNING.boostSpeedPerLevel,
+      extraDrain: TUNING.boostDrainBase * Math.pow(TUNING.boostDrainScale, lv),
+      cruise: TUNING.baseSpeed,
+      speed: TUNING.baseSpeed * (TUNING.boostSpeedBase + lv * TUNING.boostSpeedPerLevel),
+    };
+  }
+
+  function upgradeCost(kind, level) {
+    var base = kind === "battery" ? TUNING.batteryCostBase : TUNING.boostCostBase;
+    return Math.round(base * Math.pow(TUNING.costScale, level));
+  }
+
+  function preview(save) {
+    var battery = batteryProfile(save.batteryLevel);
+    var boost = boostProfile(save.boostLevel);
+    var batteryNext = battery.level >= TUNING.maxLevel ? null : batteryProfile(battery.level + 1);
+    var boostNext = boost.level >= TUNING.maxLevel ? null : boostProfile(boost.level + 1);
+    return {
+      battery: {
+        level: battery.level,
+        max: battery.max,
+        drain: battery.drain,
+        maxed: !batteryNext,
+        cost: batteryNext ? upgradeCost("battery", battery.level) : 0,
+        next: batteryNext,
+      },
+      boost: {
+        level: boost.level,
+        speedMul: boost.speedMul,
+        speed: boost.speed,
+        extraDrain: boost.extraDrain,
+        cruise: boost.cruise,
+        maxed: !boostNext,
+        cost: boostNext ? upgradeCost("boost", boost.level) : 0,
+        next: boostNext,
+      },
+    };
+  }
+
+  function createRun(save, opts) {
+    var options = opts || {};
+    var profile = batteryProfile(save.batteryLevel);
+    var run = {
+      distance: 0,
+      battery: profile.max,
+      lane: 1,
+      parcels: 0,
+      nearMisses: 0,
+      vehicles: [],
+      pickups: [],
+      cursorZ: 0,
+      alive: true,
+      endReason: null,
+      elapsed: 0,
+      boosting: false,
+      speed: TUNING.baseSpeed,
+      spawning: options.spawn !== false,
+      rng: typeof options.rng === "function" ? options.rng : Math.random,
+    };
+    if (run.spawning) {
+      run.pickups.push({ z: 16, lane: 1, kind: "parcel", taken: false, phase: 0.4 });
+      run.pickups.push({ z: 34, lane: 1, kind: "cell", taken: false, phase: 1.1 });
+      run.cursorZ = 52;
+    }
+    return run;
+  }
+
+  function spawnAhead(run) {
+    if (!run.spawning) return;
+    var guard = 0;
+    while (run.cursorZ < run.distance + TUNING.spawnHorizon && guard < 24) {
+      guard += 1;
+      var z = run.cursorZ;
+      var early = z < 130;
+      var roll = run.rng();
+      var blocked = [];
+      if (roll < (early ? 0.2 : 0.12)) {
+        blocked = [];
+      } else if (early || roll < 0.74) {
+        blocked = [Math.floor(run.rng() * 3)];
+      } else {
+        var open = Math.floor(run.rng() * 3);
+        if (open !== 0) blocked.push(0);
+        if (open !== 1) blocked.push(1);
+        if (open !== 2) blocked.push(2);
+      }
+      for (var i = 0; i < blocked.length; i += 1) {
+        var van = run.rng() < 0.16;
+        run.vehicles.push({
+          z: z,
+          lane: blocked[i],
+          length: van ? 5.2 : 3.8,
+          kind: van ? "van" : "car",
+          shade: run.rng(),
+          near: false,
+          resolved: false,
+        });
+      }
+      var free = [];
+      for (var lane = 0; lane < 3; lane += 1) {
+        if (blocked.indexOf(lane) === -1) free.push(lane);
+      }
+      if (free.length && run.rng() < 0.34) {
+        var pickLane = free[Math.floor(run.rng() * free.length)];
+        var cell = run.rng() < 0.22;
+        run.pickups.push({
+          z: z + 2,
+          lane: pickLane,
+          kind: cell ? "cell" : "parcel",
+          taken: false,
+          phase: run.rng() * Math.PI * 2,
+        });
+      }
+      var gap = (early ? 30 : 24) + run.rng() * 12;
+      run.cursorZ += gap;
+    }
+  }
+
+  function step(run, save, input, dt) {
+    var events = [];
+    if (!run.alive) return events;
+    var slice = Math.max(0, Math.min(0.05, dt));
+    if (slice === 0) return events;
+
+    var battery = batteryProfile(save.batteryLevel);
+    var boost = boostProfile(save.boostLevel);
+    var boosting = !!(input && input.boosting) && run.battery > 0;
+    var lane = clamp((input && input.lane) | 0, 0, 2);
+    var speed = TUNING.baseSpeed * (boosting ? boost.speedMul : 1);
+
+    run.boosting = boosting;
+    run.speed = speed;
+    run.lane = lane;
+    run.elapsed += slice;
+    run.distance += speed * slice;
+
+    spawnAhead(run);
+
+    var god = !!(input && input.god);
+    var vehicles = run.vehicles;
+    for (var i = 0; i < vehicles.length; i += 1) {
+      var vehicle = vehicles[i];
+      if (vehicle.resolved) continue;
+      var half = vehicle.length / 2;
+      var gap = Math.abs(run.distance - vehicle.z);
+      if (!god && vehicle.lane === lane && gap < half + TUNING.hitPad) {
+        run.alive = false;
+        run.endReason = "crash";
+        events.push({ type: "end", reason: "crash", lane: lane, z: vehicle.z });
+        return events;
+      }
+      if (gap < half + TUNING.nearPad && Math.abs(vehicle.lane - lane) === 1) {
+        vehicle.near = true;
+      }
+      if (run.distance > vehicle.z + half + TUNING.nearPad) {
+        vehicle.resolved = true;
+        if (vehicle.near) {
+          run.nearMisses += 1;
+          events.push({ type: "near", lane: vehicle.lane, z: vehicle.z });
+        }
+      }
+    }
+
+    var pickups = run.pickups;
+    for (var p = 0; p < pickups.length; p += 1) {
+      var item = pickups[p];
+      if (item.taken) continue;
+      if (item.lane !== lane) continue;
+      if (Math.abs(run.distance - item.z) > TUNING.pickupPad) continue;
+      item.taken = true;
+      if (item.kind === "cell") {
+        var before = run.battery;
+        run.battery = Math.min(battery.max, run.battery + TUNING.cellCharge);
+        events.push({
+          type: "cell",
+          gained: run.battery - before,
+          lane: item.lane,
+          z: item.z,
+        });
+      } else {
+        run.parcels += 1;
+        events.push({ type: "parcel", lane: item.lane, z: item.z });
+      }
+    }
+
+    var drain = battery.drain + (boosting ? boost.extraDrain : 0);
+    run.battery -= drain * slice;
+    if (run.battery <= 0) {
+      run.battery = 0;
+      run.alive = false;
+      run.endReason = "battery";
+      events.push({ type: "end", reason: "battery" });
+      return events;
+    }
+    if (run.battery > battery.max) run.battery = battery.max;
+
+    var keptVehicles = [];
+    for (var v = 0; v < vehicles.length; v += 1) {
+      if (run.distance - vehicles[v].z < TUNING.despawn) keptVehicles.push(vehicles[v]);
+    }
+    run.vehicles = keptVehicles;
+    var keptPickups = [];
+    for (var k = 0; k < pickups.length; k += 1) {
+      if (run.distance - pickups[k].z < 14) keptPickups.push(pickups[k]);
+    }
+    run.pickups = keptPickups;
+    return events;
+  }
+
+  function metresOf(run) {
+    return Math.max(0, Math.floor(run.distance));
+  }
+
+  function scoreOf(run) {
+    return metresOf(run) + run.parcels * TUNING.parcelPoints + run.nearMisses * TUNING.nearPoints;
+  }
+
+  function bank(save, run) {
+    var score = scoreOf(run);
+    var metres = metresOf(run);
+    var previousBest = save.bestDistance;
+    var isNewBest = metres > previousBest;
+    return {
+      score: score,
+      metres: metres,
+      isNewBest: isNewBest,
+      previousBest: previousBest,
+      save: {
+        bestDistance: isNewBest ? metres : previousBest,
+        credits: save.credits + score,
+        batteryLevel: save.batteryLevel,
+        boostLevel: save.boostLevel,
+      },
+    };
+  }
+
+  function purchase(save, kind) {
+    if (kind !== "battery" && kind !== "boost") {
+      return { ok: false, reason: "unknown", save: save };
+    }
+    var level = kind === "battery" ? save.batteryLevel : save.boostLevel;
+    if (level >= TUNING.maxLevel) return { ok: false, reason: "max", save: save };
+    var cost = upgradeCost(kind, level);
+    if (save.credits < cost) return { ok: false, reason: "credits", save: save, cost: cost };
+    var next = {
+      bestDistance: save.bestDistance,
+      credits: save.credits - cost,
+      batteryLevel: save.batteryLevel,
+      boostLevel: save.boostLevel,
+    };
+    if (kind === "battery") next.batteryLevel = level + 1;
+    else next.boostLevel = level + 1;
+    return { ok: true, save: next, cost: cost };
+  }
+
+  return {
+    TUNING: TUNING,
+    hashUnit: hashUnit,
+    normalizeSave: normalizeSave,
+    batteryProfile: batteryProfile,
+    boostProfile: boostProfile,
+    upgradeCost: upgradeCost,
+    preview: preview,
+    createRun: createRun,
+    step: step,
+    metresOf: metresOf,
+    scoreOf: scoreOf,
+    bank: bank,
+    purchase: purchase,
+  };
+});
+
+</script>
+  <script>
+/* Circuit Runner: London After Dark — portrait canvas, touch and keyboard. */
+(function () {
+  "use strict";
+
+  var Logic = window.CircuitLogic;
+  var SAVE_KEY = "circuit-runner.london-after-dark.v1";
+  var SOUND_KEY = "circuit-runner.london-after-dark.sound";
+
+  var canvas = document.getElementById("street");
+  var ctx = canvas.getContext("2d");
+  var app = document.getElementById("app");
+
+  var hud = document.getElementById("hud");
+  var hudDistance = document.getElementById("hudDistance");
+  var hudScore = document.getElementById("hudScore");
+  var hudSpeed = document.getElementById("hudSpeed");
+  var hudBatteryText = document.getElementById("hudBatteryText");
+  var hudBatteryFill = document.getElementById("hudBatteryFill");
+  var hudBoost = document.getElementById("hudBoost");
+  var hudHint = document.getElementById("hudHint");
+
+  var viewW = 390;
+  var viewH = 844;
+  var save = loadSave();
+  var mode = "title";
+  var cameFrom = "title";
+  var run = null;
+  var desiredLane = 1;
+  var laneVisual = 1;
+  var decor = 40;
+  var last = 0;
+  var raf = 0;
+  var endTimer = 0;
+  var pulse = 0;
+  var holdBoost = false;
+  var keysBoost = false;
+  var suppressBoost = false;
+  var hint = 0;
+  var shake = 0;
+  var flash = 0;
+  var pops = [];
+  var pointer = null;
+  var streaks = [];
+  var audio = makeAudio();
+
+  function loadSave() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return Logic.normalizeSave(null);
+      return Logic.normalizeSave(JSON.parse(raw));
+    } catch (err) {
+      return Logic.normalizeSave(null);
+    }
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    } catch (err) {
+      /* Private mode can refuse storage. The ride still runs. */
+    }
+  }
+
+  function makeAudio() {
+    var context = null;
+    var enabled = false;
+    try {
+      enabled = localStorage.getItem(SOUND_KEY) === "1";
+    } catch (err) {
+      enabled = false;
+    }
+
+    function ensure() {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!context) context = new Ctx();
+      if (context.state === "suspended") context.resume();
+      return context;
+    }
+
+    function tone(freq, dur, gain, type) {
+      if (!enabled) return;
+      try {
+        var ac = ensure();
+        if (!ac) return;
+        var osc = ac.createOscillator();
+        var amp = ac.createGain();
+        osc.type = type || "square";
+        osc.frequency.value = freq;
+        amp.gain.value = gain;
+        amp.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+        osc.connect(amp);
+        amp.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + dur);
+      } catch (err) {
+        enabled = false;
+      }
+    }
+
+    return {
+      get enabled() { return enabled; },
+      toggle: function () {
+        enabled = !enabled;
+        try { localStorage.setItem(SOUND_KEY, enabled ? "1" : "0"); } catch (err) {}
+        if (enabled) tone(680, 0.07, 0.03, "square");
+        return enabled;
+      },
+      parcel: function () { tone(740, 0.06, 0.028, "square"); },
+      cell: function () { tone(520, 0.09, 0.03, "triangle"); },
+      near: function () { tone(310, 0.05, 0.02, "square"); },
+      crash: function () { tone(78, 0.22, 0.05, "sawtooth"); },
+      battery: function () { tone(140, 0.16, 0.03, "triangle"); },
+      buy: function () { tone(860, 0.07, 0.03, "square"); },
+    };
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function group(n) {
+    return Math.floor(n).toLocaleString("en-GB");
+  }
+
+  function metres(n) {
+    return group(n) + " m";
+  }
+
+  function credits(n) {
+    return group(n) + " CR";
+  }
+
+  function rate(n) {
+    return n.toFixed(2) + "/s";
+  }
+
+  function clock(seconds) {
+    var whole = Math.max(0, Math.floor(seconds));
+    var mins = Math.floor(whole / 60);
+    var secs = whole % 60;
+    return mins + ":" + (secs < 10 ? "0" : "") + secs;
+  }
+
+  function show(next) {
+    mode = next;
+    var live = next === "run" || next === "ending";
+    hud.hidden = !live;
+    hudHint.hidden = next !== "run";
+    document.getElementById("screen-title").hidden = next !== "title";
+    document.getElementById("screen-summary").hidden = next !== "summary";
+    document.getElementById("screen-upgrades").hidden = next !== "upgrades";
+    if (next === "title") fillTitle();
+    if (next === "upgrades") fillUpgrades();
+    if (document.activeElement && document.activeElement.blur && next === "run") {
+      document.activeElement.blur();
+    }
+  }
+
+  function fillTitle() {
+    var best = document.getElementById("titleBest");
+    var wallet = document.getElementById("titleWallet");
+    best.textContent = save.bestDistance > 0
+      ? "Best " + metres(save.bestDistance)
+      : "No best distance yet";
+    wallet.textContent = "Wallet " + credits(save.credits);
+    document.getElementById("soundButton").textContent = audio.enabled ? "Sound on" : "Sound off";
+  }
+
+  function fillUpgrades() {
+    var view = Logic.preview(save);
+    document.getElementById("upWallet").textContent = "Wallet " + credits(save.credits);
+    paintTrack("bat", "battery", view.battery, function (profile) {
+      return "Max " + profile.max + " · drain " + rate(profile.drain);
+    });
+    paintTrack("boost", "boost", view.boost, function (profile) {
+      return "Boost " + profile.speed.toFixed(1) + " m/s · extra drain " + rate(profile.extraDrain);
+    });
+  }
+
+  function paintTrack(prefix, kind, profile, line) {
+    document.getElementById(prefix + "Level").textContent = "LV " + profile.level + "/" + Logic.TUNING.maxLevel;
+    document.getElementById(prefix + "Now").textContent = line(profile);
+    var next = document.getElementById(prefix + "Next");
+    var button = document.getElementById(kind === "battery" ? "buyBattery" : "buyBoost");
+    if (profile.maxed) {
+      next.textContent = "Fully upgraded.";
+      button.textContent = "Maxed";
+      button.disabled = true;
+      return;
+    }
+    next.textContent = "Next: " + line(profile.next).replace("Boost ", "boost ").replace("Max ", "max ");
+    button.textContent = "Upgrade · " + credits(profile.cost);
+    button.disabled = save.credits < profile.cost;
+  }
+
+  function fillSummary(result, finished) {
+    var reason = finished.endReason === "crash" ? "You hit traffic." : "The battery ran out.";
+    document.getElementById("sumReason").textContent = reason;
+    document.getElementById("sumScore").textContent = group(result.score);
+    document.getElementById("sumDistance").textContent = metres(result.metres);
+    document.getElementById("sumParcels").textContent = String(finished.parcels);
+    document.getElementById("sumNear").textContent = String(finished.nearMisses);
+    document.getElementById("sumTime").textContent = "Time " + clock(finished.elapsed);
+    document.getElementById("sumBanked").textContent = "Banked " + credits(result.score) + " from this ride.";
+    document.getElementById("sumWallet").textContent = "Wallet " + credits(save.credits) + " · best " + metres(save.bestDistance);
+    document.getElementById("sumNew").hidden = !result.isNewBest;
+  }
+
+  function startRun() {
+    run = Logic.createRun(save);
+    desiredLane = 1;
+    laneVisual = 1;
+    pops = [];
+    shake = 0;
+    flash = 0;
+    pulse = 0;
+    holdBoost = false;
+    pointer = null;
+    hint = 4.2;
+    endTimer = 0;
+    show("run");
+  }
+
+  function onBuy(kind) {
+    var result = Logic.purchase(save, kind);
+    if (!result.ok) {
+      fillUpgrades();
+      return;
+    }
+    save = result.save;
+    persist();
+    audio.buy();
+    fillUpgrades();
+  }
+
+  function openGarage() {
+    cameFrom = mode === "summary" ? "summary" : "title";
+    show("upgrades");
+  }
+
+  function goBack() {
+    if (cameFrom === "summary" && run) show("summary");
+    else show("title");
+  }
+
+  function project(zAhead, lane) {
+    var road = roadAt(zAhead);
+    var frac = (lane - 1) * 0.64;
+    return {
+      x: viewW / 2 + frac * road.half,
+      y: road.y,
+      half: road.half,
+      t: road.t,
+    };
+  }
+
+  function spawnPop(text, color, lane, z) {
+    var point = project(z - (run ? run.distance : decor), lane);
+    pops.push({
+      x: point.x,
+      y: point.y - 28,
+      text: text,
+      color: color,
+      life: 0.7,
+      max: 0.7,
+    });
+    if (pops.length > 8) pops.shift();
+  }
+
+  function handleEvents(events) {
+    for (var i = 0; i < events.length; i += 1) {
+      var event = events[i];
+      if (event.type === "parcel") {
+        spawnPop("+" + Logic.TUNING.parcelPoints, "#ffb020", event.lane, event.z);
+        audio.parcel();
+      } else if (event.type === "cell") {
+        var label = event.gained > 0.4 ? "+" + Math.round(event.gained) : "FULL";
+        spawnPop(label, "#3ef0ff", event.lane, event.z);
+        audio.cell();
+      } else if (event.type === "near") {
+        spawnPop("NEAR", "#ff3d9a", event.lane, event.z);
+        shake = Math.max(shake, 4);
+        audio.near();
+      } else if (event.type === "end") {
+        beginEnd(event.reason);
+      }
+    }
+  }
+
+  function beginEnd(reason) {
+    if (mode !== "run" || !run || run.settled) return;
+    mode = "ending";
+    endTimer = reason === "crash" ? 0.52 : 0.38;
+    if (reason === "crash") {
+      flash = 1;
+      shake = 12;
+      audio.crash();
+    } else {
+      audio.battery();
+    }
+  }
+
+  function settle() {
+    if (!run || run.settled) return;
+    run.settled = true;
+    var result = Logic.bank(save, run);
+    save = result.save;
+    persist();
+    fillSummary(result, run);
+    pops = [];
+    show("summary");
+  }
+
+  function updateHud() {
+    if (!run) return;
+    var profile = Logic.batteryProfile(save.batteryLevel);
+    var pct = profile.max <= 0 ? 0 : run.battery / profile.max;
+    hudDistance.textContent = metres(Logic.metresOf(run));
+    hudScore.textContent = group(Logic.scoreOf(run));
+    hudSpeed.textContent = run.speed.toFixed(1) + " m/s";
+    hudSpeed.classList.toggle("on", !!run.boosting);
+    hudBatteryText.textContent = Math.max(0, Math.ceil(run.battery)) + "/" + profile.max;
+    hudBatteryFill.style.width = clamp(pct * 100, 0, 100) + "%";
+    hudBatteryFill.classList.toggle("low", pct < 0.18);
+    hudBatteryFill.classList.toggle("mid", pct >= 0.18 && pct < 0.45);
+    hudBoost.hidden = !run.boosting;
+    hudHint.style.opacity = String(hint > 1 ? 1 : Math.max(0, hint));
+  }
+
+  function update(dt) {
+    shake = Math.max(0, shake - dt * 22);
+    flash = Math.max(0, flash - dt * 1.8);
+    for (var i = pops.length - 1; i >= 0; i -= 1) {
+      pops[i].life -= dt;
+      pops[i].y -= dt * 42;
+      if (pops[i].life <= 0) pops.splice(i, 1);
+    }
+
+    if (mode === "title" || mode === "upgrades") {
+      decor += dt * 12;
+      laneVisual += (1 - laneVisual) * Math.min(1, dt * 8);
+      return;
+    }
+
+    if (mode === "ending") {
+      endTimer -= dt;
+      if (endTimer <= 0) settle();
+      updateHud();
+      return;
+    }
+
+    if (mode !== "run" || !run) return;
+
+    if (pointer && !pointer.swiped && performance.now() - pointer.t > 90) holdBoost = true;
+    var boosting = !suppressBoost && (keysBoost || holdBoost || pulse > 0);
+    pulse = Math.max(0, pulse - dt);
+    hint = Math.max(0, hint - dt);
+
+    var events = Logic.step(run, save, { lane: desiredLane, boosting: boosting }, dt);
+    handleEvents(events);
+    var target = run ? run.lane : desiredLane;
+    laneVisual += (target - laneVisual) * Math.min(1, dt * 14);
+    updateHud();
+  }
+
+  function roadAt(zAhead) {
+    var z = zAhead < 0 ? 0 : zAhead;
+    var t = 1 / (1 + z * 0.046);
+    var horizon = viewH * 0.4;
+    var feet = viewH * 0.91;
+    return {
+      y: horizon + (feet - horizon) * t,
+      half: viewW * (0.03 + 0.47 * t),
+      t: t,
+      horizon: horizon,
+    };
+  }
+
+  function resize() {
+    var vv = window.visualViewport;
+    var vw = vv ? vv.width : window.innerWidth;
+    var vh = vv ? vv.height : window.innerHeight;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    viewW = Math.max(1, vw);
+    viewH = Math.max(1, vh);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = viewW + "px";
+    canvas.style.height = viewH + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    app.style.width = viewW + "px";
+    app.style.height = viewH + "px";
+    app.style.transform = "translateY(" + (vv ? vv.offsetTop : 0) + "px)";
+  }
+
+  function render(now) {
+    var playing = (mode === "run" || mode === "ending" || mode === "summary") && run;
+    var distance = playing ? run.distance : decor;
+    ctx.clearRect(0, 0, viewW, viewH);
+    ctx.save();
+    if (shake > 0.4) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+    drawSky();
+    drawFarSkyline();
+    drawBuildings(distance);
+    drawRoad(distance);
+    drawHorizonFog();
+    drawLights(distance);
+    var actors = playing
+      ? run.vehicles.concat(run.pickups)
+      : decorTraffic(distance).concat(decorPickups(distance));
+    drawActors(actors, distance, now);
+    var rideLane = playing ? laneVisual : 1;
+    var boosting = playing && run.boosting && mode === "run";
+    if (mode === "run" || mode === "ending" || mode === "summary") {
+      var feet = roadAt(1.4);
+      var lean = clamp((run.lane - laneVisual) * 0.32, -0.4, 0.4);
+      var scale = clamp(viewW / 390, 0.85, 1.4) * 1.55;
+      var riderX = viewW / 2 + (rideLane - 1) * 0.64 * feet.half;
+      drawRider(riderX, feet.y, lean, boosting, scale);
+    } else {
+      var mid = project(34, 1);
+      drawRider(mid.x, mid.y, 0, false, clamp(viewW / 390, 0.75, 1.3) * Math.max(0.55, mid.t));
+    }
+    if (boosting) drawStreaks(now);
+    drawPops();
+    if (playing && run.battery / Logic.batteryProfile(save.batteryLevel).max < 0.18 && mode === "run") {
+      var low = 1 - run.battery / Logic.batteryProfile(save.batteryLevel).max / 0.18;
+      var wash = ctx.createRadialGradient(viewW / 2, viewH * 0.7, viewH * 0.2, viewW / 2, viewH * 0.7, viewH * 0.72);
+      wash.addColorStop(0, "rgba(90, 0, 30, 0)");
+      wash.addColorStop(1, "rgba(90, 0, 30, " + (0.35 * low) + ")");
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (flash > 0) {
+      ctx.fillStyle = "rgba(255, 36, 72, " + (0.42 * Math.min(1, flash)) + ")";
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    ctx.restore();
+  }
+
+  function drawSky() {
+    var horizon = viewH * 0.4;
+    var sky = ctx.createLinearGradient(0, 0, 0, horizon + 8);
+    sky.addColorStop(0, "#05040c");
+    sky.addColorStop(0.62, "#140c22");
+    sky.addColorStop(1, "#2a1438");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, viewW, viewH);
+    var mx = viewW * 0.78;
+    var my = Math.max(36, viewH * 0.11);
+    var mr = Math.max(13, viewW * 0.042);
+    ctx.fillStyle = "rgba(214, 224, 234, 0.14)";
+    ctx.beginPath();
+    ctx.arc(mx, my, mr * 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#d5dee8";
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+    for (var i = 0; i < 26; i += 1) {
+      var x = Logic.hashUnit(i * 19 + 4) * viewW;
+      var y = Logic.hashUnit(i * 23 + 8) * horizon * 0.78;
+      ctx.fillStyle = "rgba(230, 236, 245, " + (0.25 + Logic.hashUnit(i * 29) * 0.6) + ")";
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+  }
+
+  function drawFarSkyline() {
+    var horizon = viewH * 0.4;
+    var left = viewW * 0.28;
+    var width = viewW * 0.44;
+    for (var i = 0; i < 9; i += 1) {
+      var h = Logic.hashUnit(i * 41 + 3);
+      var bw = width * (0.08 + h * 0.08);
+      var bh = 16 + h * 42;
+      var x = left + (i / 9) * width;
+      ctx.fillStyle = "#0c0a14";
+      ctx.fillRect(x, horizon - bh, bw, bh + 4);
+    }
+  }
+
+  function drawBuildings(distance) {
+    var seg = 24;
+    var first = Math.floor(distance / seg) - 1;
+    var last = first + 12;
+    for (var i = last; i >= first; i -= 1) {
+      var z = i * seg - distance;
+      if (z < -8 || z > 190) continue;
+      drawBlock(i, -1, z);
+      drawBlock(i, 1, z);
+    }
+  }
+
+  function drawBlock(index, side, z) {
+    var road = roadAt(Math.max(0.4, z));
+    var h1 = Logic.hashUnit(index * 13 + (side < 0 ? 3 : 17));
+    var h2 = Logic.hashUnit(index * 91 + side * 5 + 2);
+    var landmark = side > 0 && ((index % 8) + 8) % 8 === 4;
+    var pxPerM = (road.half * 2) / 9 * 0.44;
+    var bw = Math.min(viewW * 0.38, Math.max(10, (landmark ? 15 : 7 + h2 * 8) * pxPerM));
+    var bh = Math.min(viewH * 0.7, (landmark ? 72 : 12 + h1 * 32) * pxPerM);
+    var edge = viewW / 2 + side * road.half * 1.04;
+    var x = side < 0 ? edge - bw : edge;
+    var y = road.y - bh;
+    var shade = landmark ? 62 : Math.floor(32 + h1 * 20);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.28, Math.min(1, road.t * 1.7));
+    ctx.fillStyle = "rgb(" + shade + "," + (shade + 3) + "," + (shade + 10) + ")";
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    var sideW = Math.max(2, bw * 0.16);
+    if (side < 0) ctx.fillRect(x + bw - sideW, y, sideW, bh);
+    else ctx.fillRect(x, y, sideW, bh);
+    ctx.fillStyle = landmark
+      ? "rgba(62, 240, 255, 0.95)"
+      : (h2 > 0.5 ? "rgba(255, 61, 154, 0.9)" : "rgba(255, 176, 32, 0.88)");
+    ctx.fillRect(x, y, bw, Math.max(2, 3 * road.t));
+    if (landmark) {
+      ctx.fillStyle = "rgba(62, 240, 255, 0.92)";
+      ctx.fillRect(x + bw * 0.46, y, Math.max(2, bw * 0.07), bh);
+    }
+    if (bh > 24 && road.t > 0.14) {
+      var cols = landmark ? 4 : 2;
+      var rows = Math.max(2, Math.min(8, Math.floor(bh / 18)));
+      var padX = bw * 0.16;
+      var padY = bh * 0.1;
+      var cellW = (bw - padX * 2) / cols;
+      var cellH = (bh - padY * 2) / rows;
+      for (var r = 0; r < rows; r += 1) {
+        for (var c = 0; c < cols; c += 1) {
+          var lit = Logic.hashUnit(index * 17 + r * 7 + c * 3 + (side < 0 ? 1 : 2));
+          if (lit < 0.38) continue;
+          ctx.fillStyle = lit > 0.78 ? "#ffb020" : lit > 0.58 ? "#ff3d9a" : "#3ef0ff";
+          ctx.fillRect(
+            x + padX + c * cellW + cellW * 0.2,
+            y + padY + r * cellH + cellH * 0.25,
+            Math.max(1, cellW * 0.5),
+            Math.max(1, cellH * 0.38)
+          );
+        }
+      }
+    }
+    if (!landmark && h2 > 0.74) {
+      ctx.fillStyle = "rgba(255, 176, 32, 0.85)";
+      ctx.fillRect(x, road.y - Math.max(3, 7 * road.t), bw, Math.max(2, 4 * road.t));
+    }
+    ctx.restore();
+  }
+
+  function quad(x0, y0, x1, y1, x2, y2, x3, y3, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRoad(distance) {
+    var reach = 155;
+    var slices = 22;
+    var mid = viewW / 2;
+    var horizon = viewH * 0.4;
+    var farEdge = roadAt(reach);
+    quad(
+      mid - 6, horizon,
+      mid + 6, horizon,
+      mid + farEdge.half, farEdge.y,
+      mid - farEdge.half, farEdge.y,
+      "#141820"
+    );
+    var i;
+    for (i = slices; i >= 1; i -= 1) {
+      var zFar = (i / slices) * reach;
+      var zNear = ((i - 1) / slices) * reach;
+      var far = roadAt(zFar);
+      var near = roadAt(zNear);
+      var mid = viewW / 2;
+      var tone = i % 2 === 0 ? "#171a22" : "#1c2029";
+      quad(
+        mid - far.half, far.y,
+        mid + far.half, far.y,
+        mid + near.half, near.y,
+        mid - near.half, near.y,
+        tone
+      );
+      quad(
+        mid - far.half * 1.22, far.y,
+        mid - far.half, far.y,
+        mid - near.half, near.y,
+        mid - near.half * 1.22, near.y,
+        "#101218"
+      );
+      quad(
+        mid + far.half, far.y,
+        mid + far.half * 1.22, far.y,
+        mid + near.half * 1.22, near.y,
+        mid + near.half, near.y,
+        "#101218"
+      );
+      var farW = Math.max(1, far.t * 4);
+      var nearW = Math.max(1.5, near.t * 6);
+      quad(
+        mid - far.half, far.y,
+        mid - far.half + farW, far.y,
+        mid - near.half + nearW, near.y,
+        mid - near.half, near.y,
+        "rgba(62, 240, 255, 0.85)"
+      );
+      quad(
+        mid + far.half - farW, far.y,
+        mid + far.half, far.y,
+        mid + near.half, near.y,
+        mid + near.half - nearW, near.y,
+        "rgba(255, 61, 154, 0.85)"
+      );
+    }
+    var period = 9.5;
+    var dash = 3.4;
+    var offset = distance % period;
+    for (var n = -1; n < 18; n += 1) {
+      var z0 = n * period - offset;
+      var z1 = z0 + dash;
+      if (z1 < 3 || z0 > 140) continue;
+      paintDash(Math.max(z0, 3), Math.min(z1, 140), -0.32);
+      paintDash(Math.max(z0, 3), Math.min(z1, 140), 0.32);
+    }
+  }
+
+  function paintDash(zNear, zFar, frac) {
+    var far = roadAt(zFar);
+    var near = roadAt(zNear);
+    var mid = viewW / 2;
+    var fw = Math.max(1, far.t * 2.4);
+    var nw = Math.max(1.4, near.t * 4);
+    quad(
+      mid + frac * far.half - fw, far.y,
+      mid + frac * far.half + fw, far.y,
+      mid + frac * near.half + nw, near.y,
+      mid + frac * near.half - nw, near.y,
+      "rgba(214, 222, 232, 0.78)"
+    );
+  }
+
+  function drawHorizonFog() {
+    var horizon = viewH * 0.4;
+    var fog = ctx.createLinearGradient(0, horizon - 18, 0, horizon + 48);
+    fog.addColorStop(0, "rgba(12, 8, 20, 0)");
+    fog.addColorStop(0.5, "rgba(28, 16, 42, 0.28)");
+    fog.addColorStop(1, "rgba(12, 8, 20, 0)");
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, horizon - 18, viewW, 70);
+  }
+
+  function drawLights(distance) {
+    var spacing = 38;
+    var start = Math.floor(distance / spacing) - 1;
+    for (var i = start + 7; i >= start; i -= 1) {
+      var z = i * spacing - distance;
+      if (z < 2 || z > 130) continue;
+      var road = roadAt(z);
+      for (var s = 0; s < 2; s += 1) {
+        var side = s === 0 ? -1 : 1;
+        var x = viewW / 2 + side * road.half * 1.08;
+        var pole = Math.max(10, road.half * 0.42);
+        ctx.strokeStyle = "#2a303a";
+        ctx.lineWidth = Math.max(1, road.t * 2.5);
+        ctx.beginPath();
+        ctx.moveTo(x, road.y);
+        ctx.lineTo(x, road.y - pole);
+        ctx.stroke();
+        ctx.fillStyle = "#ffb020";
+        var arm = Math.max(4, 10 * road.t) * side;
+        ctx.fillRect(side < 0 ? x : x + arm, road.y - pole - 2, Math.abs(arm), Math.max(2, 3 * road.t));
+        ctx.fillStyle = "rgba(255, 176, 32, 0.09)";
+        ctx.beginPath();
+        ctx.ellipse(viewW / 2 + side * road.half * 0.78, road.y, road.half * 0.28, Math.max(3, 8 * road.t), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawActors(list, distance, now) {
+    var items = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var obj = list[i];
+      if (obj.taken) continue;
+      items.push({ z: obj.z - distance, obj: obj });
+    }
+    items.sort(function (a, b) { return b.z - a.z; });
+    for (var n = 0; n < items.length; n += 1) {
+      if (items[n].z < -3 || items[n].z > 160) continue;
+      if (items[n].obj.kind === "cell" || items[n].obj.kind === "parcel") {
+        drawPickup(items[n].obj, items[n].z, now);
+      } else {
+        drawVehicle(items[n].obj, items[n].z);
+      }
+    }
+  }
+
+  function drawVehicle(vehicle, zAhead) {
+    var point = project(zAhead, vehicle.lane);
+    var width = point.half * (vehicle.kind === "van" ? 0.42 : 0.34);
+    var height = width * (vehicle.kind === "van" ? 1.08 : 0.8);
+    var x = point.x - width / 2;
+    var y = point.y - height;
+    var bodies = ["#2b303a", "#3a4150", "#23272f", "#463e36", "#24343c"];
+    var body = bodies[Math.floor((vehicle.shade || 0) * bodies.length) % bodies.length];
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(point.x, point.y, width * 0.46, Math.max(2, point.t * 7), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = body;
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = "#141820";
+    ctx.fillRect(x + width * 0.12, y, width * 0.76, height * 0.28);
+    var lightH = Math.max(2, height * 0.1);
+    ctx.fillStyle = "#ff2d4a";
+    ctx.fillRect(x + width * 0.08, y + height - lightH - width * 0.08, width * 0.16, lightH);
+    ctx.fillRect(x + width * 0.76, y + height - lightH - width * 0.08, width * 0.16, lightH);
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(point.x - width * 0.08, y + height * 0.62, width * 0.16, Math.max(1, height * 0.07));
+  }
+
+  function drawPickup(item, zAhead, now) {
+    var point = project(zAhead, item.lane);
+    var size = Math.max(7, point.half * 0.16);
+    var bob = Math.sin(now / 260 + (item.phase || 0)) * (7 * point.t);
+    var x = point.x;
+    var y = point.y - size * 0.2 + bob;
+    if (item.kind === "cell") {
+      ctx.fillStyle = "rgba(62, 240, 255, 0.22)";
+      ctx.fillRect(x - size * 0.7, y - size * 1.15, size * 1.4, size * 1.7);
+      ctx.fillStyle = "#e7fdff";
+      ctx.fillRect(x - size * 0.16, y - size * 0.95, size * 0.32, size * 0.16);
+      ctx.fillStyle = "#3ef0ff";
+      ctx.fillRect(x - size * 0.42, y - size * 0.76, size * 0.84, size * 1.05);
+      ctx.fillStyle = "#062e34";
+      ctx.fillRect(x - size * 0.2, y - size * 0.5, size * 0.4, size * 0.62);
+      return;
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(x - size * 0.4, point.y - 2, size * 0.8, 3);
+    ctx.fillStyle = "#8a5a22";
+    ctx.fillRect(x - size * 0.46, y - size * 0.85, size * 0.92, size * 0.72);
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(x - size * 0.46, y - size * 0.55, size * 0.92, size * 0.12);
+    ctx.fillRect(x - size * 0.06, y - size * 0.85, size * 0.12, size * 0.72);
+  }
+
+  function decorTraffic(distance) {
+    var spacing = 30;
+    var start = Math.floor(distance / spacing);
+    var list = [];
+    for (var i = start; i <= start + 7; i += 1) {
+      if (i < 1) continue;
+      var gate = Logic.hashUnit(i * 17 + 5);
+      if (gate < 0.22) continue;
+      var van = Logic.hashUnit(i * 13) > 0.84;
+      list.push({
+        z: i * spacing + 8,
+        lane: Math.floor(Logic.hashUnit(i * 31 + 2) * 3),
+        length: van ? 5.1 : 3.8,
+        kind: van ? "van" : "car",
+        shade: Logic.hashUnit(i * 19),
+      });
+    }
+    return list;
+  }
+
+  function decorPickups(distance) {
+    var spacing = 36;
+    var start = Math.floor(distance / spacing);
+    var list = [];
+    for (var i = start; i <= start + 6; i += 1) {
+      if (i < 1) continue;
+      var gate = Logic.hashUnit(i * 23 + 8);
+      if (gate < 0.4) continue;
+      list.push({
+        z: i * spacing,
+        lane: Math.floor(Logic.hashUnit(i * 11 + 1) * 3),
+        kind: gate > 0.72 ? "cell" : "parcel",
+        taken: false,
+        phase: gate * 6,
+      });
+    }
+    return list;
+  }
+
+  function drawRider(x, y, lean, boosting, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(lean);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 34, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (boosting) {
+      ctx.fillStyle = "rgba(62, 240, 255, 0.38)";
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 42, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 61, 154, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#07080c";
+    ctx.strokeStyle = boosting ? "#3ef0ff" : "#8d95a6";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(0, -12, 8, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#4a5363";
+    ctx.beginPath();
+    ctx.moveTo(-28, -15);
+    ctx.lineTo(28, -15);
+    ctx.lineTo(21, -24);
+    ctx.lineTo(-21, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#d5dde8";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#ff3d9a";
+    ctx.fillRect(-26, -18, 12, 3);
+
+    ctx.strokeStyle = boosting ? "#ffb020" : "#8d95a6";
+    ctx.fillStyle = "#07080c";
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 5.5, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#596070";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(0, -54);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-16, -52);
+    ctx.lineTo(16, -52);
+    ctx.stroke();
+    ctx.fillStyle = boosting ? "#3ef0ff" : "#c5ceda";
+    ctx.fillRect(-16, -54, 4, 4);
+    ctx.fillRect(12, -54, 4, 4);
+
+    ctx.fillStyle = "#141820";
+    ctx.strokeStyle = "#d5dde8";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, -62);
+    ctx.lineTo(-20, -28);
+    ctx.lineTo(20, -28);
+    ctx.lineTo(16, -62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#0c0e14";
+    ctx.beginPath();
+    ctx.moveTo(-14, -64);
+    ctx.quadraticCurveTo(0, -96, 14, -64);
+    ctx.quadraticCurveTo(0, -70, -14, -64);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1a1e28";
+    ctx.beginPath();
+    ctx.moveTo(-8, -84);
+    ctx.lineTo(8, -84);
+    ctx.lineTo(6, -74);
+    ctx.lineTo(-6, -74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#c8fbff";
+    ctx.fillRect(-7, -81, 14, 3);
+
+    ctx.strokeStyle = "#8d95a6";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-24, -58);
+    ctx.lineTo(24, -58);
+    ctx.stroke();
+    ctx.fillStyle = boosting ? "#3ef0ff" : "#d5dde8";
+    ctx.fillRect(-26, -61, 6, 6);
+    ctx.fillRect(20, -61, 6, 6);
+    ctx.restore();
+  }
+
+  function drawStreaks() {
+    if (!streaks.length) {
+      for (var i = 0; i < 14; i += 1) {
+        streaks.push({
+          x: i % 2 === 0 ? Math.random() * 0.18 : 0.82 + Math.random() * 0.18,
+          y: Math.random(),
+          len: 0.035 + Math.random() * 0.06,
+          v: 0.55 + Math.random() * 0.9,
+        });
+      }
+    }
+    ctx.strokeStyle = "rgba(190, 248, 255, 0.35)";
+    ctx.lineWidth = 1.5;
+    for (var s = 0; s < streaks.length; s += 1) {
+      var streak = streaks[s];
+      streak.y += 0.02 * streak.v;
+      if (streak.y > 1.05) streak.y = -0.05;
+      var x = streak.x * viewW;
+      var y = streak.y * viewH;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (streak.x < 0.5 ? -8 : 8), y + streak.len * viewH);
+      ctx.stroke();
+    }
+  }
+
+  function drawPops() {
+    ctx.textAlign = "center";
+    ctx.font = "800 14px ui-sans-serif, system-ui, sans-serif";
+    for (var i = 0; i < pops.length; i += 1) {
+      var pop = pops[i];
+      ctx.globalAlpha = Math.max(0, pop.life / pop.max);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function frame(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    update(dt);
+    render(now);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function onKeyDown(event) {
+    var key = event.key.toLowerCase();
+    if (key === "arrowup" || key === "arrowdown" || key === "arrowleft" || key === "arrowright" || key === " ") {
+      event.preventDefault();
+    }
+    if ((mode === "title" || mode === "summary") && !event.repeat && (key === "enter" || key === " ")) {
+      suppressBoost = true;
+      startRun();
+      return;
+    }
+    if (mode !== "run" || event.repeat) return;
+    if (key === "arrowleft" || key === "a") desiredLane = Math.max(0, desiredLane - 1);
+    else if (key === "arrowright" || key === "d") desiredLane = Math.min(2, desiredLane + 1);
+    else if (key === "arrowup" || key === " " || key === "shift") {
+      if (!suppressBoost) keysBoost = true;
+    }
+  }
+
+  function onKeyUp(event) {
+    var key = event.key.toLowerCase();
+    if (key === "arrowup" || key === " " || key === "shift") {
+      keysBoost = false;
+      suppressBoost = false;
+    }
+  }
+
+  function onPointerDown(event) {
+    if (mode !== "run") return;
+    if (event.target && event.target.closest && event.target.closest("button")) return;
+    pointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      anchor: event.clientX,
+      t: performance.now(),
+      swiped: false,
+    };
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(event.pointerId); } catch (err) {}
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!pointer || event.pointerId !== pointer.id || mode !== "run") return;
+    event.preventDefault();
+    var dx = event.clientX - pointer.anchor;
+    var dy = event.clientY - pointer.y;
+    if (pointer.swiped) {
+      if (Math.abs(dx) > 64) {
+        desiredLane = clamp(desiredLane + (dx > 0 ? 1 : -1), 0, 2);
+        pointer.anchor = event.clientX;
+      }
+      return;
+    }
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+      desiredLane = clamp(desiredLane + (dx > 0 ? 1 : -1), 0, 2);
+      pointer.swiped = true;
+      pointer.anchor = event.clientX;
+      holdBoost = false;
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!pointer || event.pointerId !== pointer.id) return;
+    var moved = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+    var elapsed = performance.now() - pointer.t;
+    if (!pointer.swiped && moved < 22 && elapsed < 260 && mode === "run") {
+      pulse = Math.max(pulse, 0.34);
+    }
+    holdBoost = false;
+    pointer = null;
+  }
+
+  document.getElementById("rideButton").addEventListener("click", startRun);
+  document.getElementById("againButton").addEventListener("click", startRun);
+  document.getElementById("upgradeRide").addEventListener("click", startRun);
+  document.getElementById("garageButton").addEventListener("click", openGarage);
+  document.getElementById("summaryGarage").addEventListener("click", openGarage);
+  document.getElementById("upgradeBack").addEventListener("click", goBack);
+  document.getElementById("buyBattery").addEventListener("click", function () { onBuy("battery"); });
+  document.getElementById("buyBoost").addEventListener("click", function () { onBuy("boost"); });
+  document.getElementById("soundButton").addEventListener("click", function () {
+    audio.toggle();
+    fillTitle();
+  });
+
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  canvas.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointermove", onPointerMove, { passive: false });
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
+  window.addEventListener("touchmove", function (event) {
+    if (mode === "run") event.preventDefault();
+  }, { passive: false });
+  window.addEventListener("contextmenu", function (event) {
+    if (mode === "run") event.preventDefault();
+  });
+  window.addEventListener("resize", resize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resize);
+    window.visualViewport.addEventListener("scroll", resize);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      keysBoost = false;
+      holdBoost = false;
+      pointer = null;
+      return;
+    }
+    last = performance.now();
+    if (!raf) raf = requestAnimationFrame(frame);
+  });
+
+  window.__circuit = {
+    start: startRun,
+    openGarage: openGarage,
+    openTitle: function () { show("title"); },
+    buy: onBuy,
+    setLane: function (lane) { desiredLane = clamp(lane | 0, 0, 2); },
+    setBoost: function (on) { keysBoost = !!on; suppressBoost = false; },
+    nudgeBattery: function (value) { if (run) run.battery = value; },
+    emptyPack: function () {
+      if (!run) return;
+      for (var i = 0; i < run.pickups.length; i += 1) {
+        var item = run.pickups[i];
+        if (!item.taken && item.lane === run.lane && item.z < run.distance + 24) item.taken = true;
+      }
+      run.battery = 0.05;
+    },
+    clearAhead: function () {
+      if (!run) return;
+      run.vehicles = run.vehicles.filter(function (vehicle) {
+        return vehicle.lane !== run.lane || vehicle.z > run.distance + 48 || vehicle.z < run.distance - 2;
+      });
+    },
+    forceObstacle: function () {
+      if (!run) return;
+      run.vehicles.push({
+        z: run.distance + 6,
+        lane: run.lane,
+        length: 4.2,
+        kind: "car",
+        shade: 0.4,
+        near: false,
+        resolved: false,
+      });
+    },
+    state: function () {
+      var battery = Logic.batteryProfile(save.batteryLevel);
+      var boost = Logic.boostProfile(save.boostLevel);
+      return {
+        mode: mode,
+        save: {
+          bestDistance: save.bestDistance,
+          credits: save.credits,
+          batteryLevel: save.batteryLevel,
+          boostLevel: save.boostLevel,
+        },
+        distance: run ? Logic.metresOf(run) : 0,
+        battery: run ? run.battery : 0,
+        batteryMax: battery.max,
+        drain: battery.drain,
+        lane: run ? run.lane : desiredLane,
+        speed: run ? run.speed : Logic.TUNING.baseSpeed,
+        boosting: run ? !!run.boosting : false,
+        parcels: run ? run.parcels : 0,
+        nearMisses: run ? run.nearMisses : 0,
+        score: run ? Logic.scoreOf(run) : 0,
+        endReason: run ? run.endReason : null,
+        boostSpeed: boost.speed,
+        alive: run ? run.alive : false,
+      };
+    },
+  };
+
+  resize();
+  show("title");
+  raf = requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
